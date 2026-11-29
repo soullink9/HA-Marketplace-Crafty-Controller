@@ -1,11 +1,11 @@
 # Publishes a release on Gitea: crafty_controller.zip, with notes from that version's section of CHANGELOG.md.
 #
 # Two ways to start it:
-#   - Actions tab → Release → Run workflow, and enter the version (1.2.1). This also creates the tag (v1.2.1) on
-#     the commit it releases.
-#   - Push a version tag:  git tag v1.2.1 && git push origin v1.2.1
-# It refuses to publish unless every version in the project and CHANGELOG.md agree with it and every check passes,
-# so a release always matches the code in it. A version with a suffix (-beta) is a pre-release.
+#   - Push a release tag (with main):  git push origin main v2026.11.29
+#   - Actions tab → Release → Run workflow, and enter the version (2026.11.29). This also creates the tag
+#     (v2026.11.29) on the commit it releases.
+# Versions are dates (scripts/versions.py). It refuses to publish unless the tag is a release tag naming the version
+# in manifest.json, CHANGELOG.md has a section for it, and every check passes, so a release always matches its code.
 #
 # With Gitea push-mirroring to GitHub, the new tag reaches GitHub at the mirror's next push, and GitHub's own release
 # workflow (.github/workflows/release.yml) then publishes the same release there, built from the same tag: that's the
@@ -21,76 +21,43 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, without the v (for example 1.2.1)"
+        description: "Version to release, without the v (for example 2026.11.29)"
         required: true
 
-# Read-only by default; only the release job may write, and only its last step gets the release token.
-# (Gitea versions without workflow permissions ignore this: then set a RELEASE_TOKEN secret that can only make
-# releases, and the repository's default token permissions to read-only.)
-permissions:
-  contents: read
-
 env:
-  PUBLIC_REPOSITORY: soullink9/HA-Marketplace-Crafty-Controller
+  # No telemetry from any tool a job runs (gh's opt-out, and DO_NOT_TRACK for the rest). Checked by test_release.py.
+  GH_TELEMETRY: "false"
+  DO_NOT_TRACK: "1"
   # Gitea's address as the job containers can reach it, if that isn't its public address (ROOT_URL): for a runner
   # next to Gitea, e.g. http://gitea-server:3000. Set it once as an Actions variable on your user or organisation.
   GITEA_INTERNAL_URL: ${{ vars.GITEA_INTERNAL_URL }}
+  PUBLIC_REPOSITORY: soullink9/HA-Marketplace-Crafty-Controller
+
+# Gitea's runner uses sh inside containers unless told otherwise, and pipefail or [[ ]] then break silently.
+defaults:
+  run:
+    shell: bash
+
+# Nothing by default; the job asks for what it needs. Gitea versions without workflow permissions ignore this key:
+# there, set the repository's default Actions token permissions to read-only, and add a RELEASE_TOKEN secret that
+# can only create releases.
+permissions: {}
 
 jobs:
-  tests:
-    # Home Assistant 2026.11 runs on Python 3.14, the only version this integration supports, so that's what the tests run on
-    runs-on: ubuntu-latest
-    container:
-      # Pinned by digest, so a changed image can't slip into a run. To update: docker pull python:3.14-trixie, then
-      # take the digest from docker inspect --format '{{index .RepoDigests 0}}' python:3.14-trixie.
-      image: python:3.14-trixie@sha256:40bc16b613d4d54b03d301542b3123b855b167a66436bfdc91004e46d3a64043
-    steps:
-      - name: Get the code
-        env:
-          TOKEN: ${{ secrets.GITEA_TOKEN }}
-        run: |
-          git init -q .
-          repo="${GITEA_INTERNAL_URL:-$GITHUB_SERVER_URL}/$GITHUB_REPOSITORY.git"
-          # The token goes to git through its environment, for these fetches only: not on a command line (which any
-          # process can read) and not saved in .git/config, so nothing that runs later in the job can find it there.
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          fetch() {
-            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $auth" \
-              git fetch -q --depth 1 "$repo" "$1"
-          }
-          # the exact commit that started the run; its branch or pull request as a fallback
-          fetch "$GITHUB_SHA" || fetch "$GITHUB_REF"
-          git checkout -q FETCH_HEAD
-          git log -1 --format='Testing %h %s'
-
-      - name: Install what the checks need (from PyPI)
-        run: pip install --no-cache-dir ruff==0.17.6
-
-      - name: Lint and format (ruff)
-        run: ruff check && ruff format --check
-
-      - name: Tests
-        run: |
-          python3 tests/test_integration.py &&
-            python3 tests/test_release.py
-
-      - name: Build crafty_controller.zip, and check it installs as custom_components/crafty_controller/
-        run: python3 scripts/build_package.py
-
   release:
-    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: write # to publish the release
     container:
-      # Pinned by digest, so a changed image can't slip into a run. To update: docker pull python:3.14-trixie, then
-      # take the digest from docker inspect --format '{{index .RepoDigests 0}}' python:3.14-trixie.
+      # Home Assistant 2026.11 runs on Python 3.14. Pinned by digest, so a changed image can't slip into a run. To
+      # update: take the digest of python:3.14-trixie from Docker Hub's registry API, and replace it everywhere.
       image: python:3.14-trixie@sha256:40bc16b613d4d54b03d301542b3123b855b167a66436bfdc91004e46d3a64043
     steps:
       - name: Get the code
         env:
           TOKEN: ${{ secrets.GITEA_TOKEN }}
         run: |
+          set -euo pipefail
           git init -q .
           repo="${GITEA_INTERNAL_URL:-$GITHUB_SERVER_URL}/$GITHUB_REPOSITORY.git"
           # The token goes to git through its environment, for these fetches only: not on a command line (which any
@@ -100,21 +67,22 @@ jobs:
             GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $auth" \
               git fetch -q --depth 1 "$repo" "$1"
           }
-          # the exact commit that started the run; its branch or pull request as a fallback
+          # the exact commit that started the run; its branch as a fallback
           fetch "$GITHUB_SHA" || fetch "$GITHUB_REF"
           git checkout -q FETCH_HEAD
           git log -1 --format='Releasing %h %s'
 
-      - name: Work out the version
+      - name: Work out the tag
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="v${INPUT_VERSION#[vV]}"  # (a "v" typed by mistake is fine)
+            tag="v${INPUT_VERSION#[vV]}" # a "v" typed by mistake is fine
           fi
+          # release_notes.py refuses anything that isn't a release tag before it is used anywhere else.
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -124,8 +92,8 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: python3 scripts/release_notes.py "$TAG" "$PUBLIC_REPOSITORY" notes.md >> "$GITHUB_OUTPUT"
 
-      - name: Build crafty_controller.zip, and check it installs as custom_components/crafty_controller/
-        run: python3 scripts/build_package.py
+      - name: Lint, tests, and build crafty_controller.zip
+        run: scripts/check.sh
 
       - name: Publish on Gitea
         env:
@@ -134,5 +102,4 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           COMMIT: ${{ steps.version.outputs.commit }}
           TITLE: ${{ steps.notes.outputs.title }}
-          PRERELEASE: ${{ steps.notes.outputs.prerelease }}
-        run: python3 scripts/publish_gitea_release.py "$TAG" "$COMMIT" "$TITLE" notes.md "$PRERELEASE" dist/*
+        run: python3 scripts/publish_gitea_release.py "$TAG" "$COMMIT" "$TITLE" notes.md dist/*

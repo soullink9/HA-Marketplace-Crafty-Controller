@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "data": [
+    {
+      "server_id": "6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21",
+      "created": "2026-10-03T18:22:41",
+      "server_uuid": "6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21",
+      "server_name": "Survival",
+      "path": "/crafty/servers/6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21",
+      "backup_path": "/crafty/backups/6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21",
+      "executable": "paper.jar",
+      "log_path": "/crafty/servers/6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21/logs/latest.log",
+      "execution_command": "java -Xms1000M -Xmx4000M -jar /crafty/servers/6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21/paper.jar nogui",
+      "auto_start": false,
+      "auto_start_delay": 10,
+      "crash_detection": true,
+      "stop_command": "stop",
+      "executable_update_url": "https://downloads.example.invalid/paper.jar",
+      "server_ip": "192.168.1.20",
+      "server_port": 25565,
+      "logs_delete_after": 0,
+      "type": "minecraft-java",
+      "show_status": true,
+      "created_by": 1
+    }
+  ]
+}

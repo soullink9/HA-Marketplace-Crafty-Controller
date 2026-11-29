@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026.11.29
+
+Versions are now dates: this is the release after 1.4.3, and the Marketplace offers it as an update as usual.
+
+- **Servers removed in Crafty now remove their device.** A server Crafty no longer lists (deleted, or the API token
+  lost access to it) has its device and entities removed at the next poll, instead of staying `unavailable` for good.
+  If it comes back, it gets the same entity IDs again. A device left behind can now be deleted from its device page.
+- **Servers renamed in Crafty rename their device** in Home Assistant, unless you've given the device your own name.
+- **Device pages say more:** Crafty Controller as the maker, the server type (such as `minecraft-java`) as the model,
+  and **Visit** opens the server's page in Crafty.
+- **Download diagnostics** (**⋮** on the integration) gives the settings and Crafty's last replies for bug reports,
+  with the API token, the Crafty address and server paths removed.
+- Errors (Crafty unreachable, a start or stop Crafty refused) are worded the same as the rest of Home Assistant, and
+  the set-up form shows "Something unexpected went wrong" instead of failing silently on an unexpected error.
+- Icons for the switch (a Minecraft block) and the status sensor; the API token field on the set-up forms is
+  explained.
+- The licence is now the MIT License (it was the GPL-3.0).
+
+### Repository
+
+- Versions are dates (`YYYY.M.D`, a fourth number for a second release on the same day); tags are checked strictly,
+  and releases are compared by number. No more pre-releases.
+- Tests now run on a real Home Assistant with `pytest-homeassistant-custom-component` (pinned in
+  `requirements_test.txt`) against a fake Crafty at the HTTP layer, replacing the stand-in simulation. New tests
+  cover devices, diagnostics, translations and icons, the workflows' settings, and the minimum Home Assistant
+  version agreeing everywhere.
+- Every check lives in `scripts/check.sh`, which all the workflows run; GitHub's release publishing moved to
+  `scripts/publish_github_release.sh`. Every workflow runs bash and starts by turning telemetry off.
+- ruff is installed from `requirements-ci.txt`, pinned by version and wheel hashes.
+- The integration's files follow the standard layout: `helpers.py` holds the pure functions, and the Crafty client
+  moved into `coordinator.py`.
+- New pages: Privacy, Dashboards and Automations, How the Numbers Work; Configuration is now Settings. New
+  SECURITY.md, the Contributor Covenant as the Code of Conduct, and the icon's source art (`docs/images/icon.svg`).
+
 ## 1.4.3 (2026-11-26)
 
 No telemetry anywhere. The integration itself is unchanged: it never sent any, and only talks to the Crafty address

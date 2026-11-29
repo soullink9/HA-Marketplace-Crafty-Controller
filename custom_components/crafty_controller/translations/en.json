@@ -11,6 +11,7 @@
         },
         "data_description": {
           "url": "The address of Crafty's web interface, including the port, for example {example_url}.",
+          "token": "An API key from your user's page in Crafty. It needs access to the servers you want here, and permission to start and stop them.",
           "verify_ssl": "Keep this on when Crafty has a certificate Home Assistant trusts. Turn it off only for Crafty's default self-signed certificate: the connection is still encrypted, but Home Assistant can't tell it's really talking to your Crafty, so the API token could be sent to an impostor on your network."
         }
       },
@@ -31,17 +32,45 @@
         "description": "Crafty at {url} rejected the API token. Create a new API token in your Crafty user settings and enter it here.",
         "data": {
           "token": "API token"
+        },
+        "data_description": {
+          "token": "A new API key from your user's page in Crafty, with access to your servers and permission to start and stop them."
         }
       }
     },
     "error": {
       "cannot_connect": "Cannot reach Crafty at that address",
-      "invalid_auth": "Crafty rejected the API token"
+      "invalid_auth": "Crafty rejected the API token",
+      "unknown": "Something unexpected went wrong. The Home Assistant log has the details."
     },
     "abort": {
       "already_configured": "This Crafty Controller is already configured",
       "reauth_successful": "The new API token works. Crafty Controller is set up again.",
       "reconfigure_successful": "Crafty Controller now uses the new settings."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "status": {
+        "name": "Status"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot reach Crafty Controller: {error}"
+    },
+    "bad_server_list": {
+      "message": "Crafty Controller's server list isn't a list"
+    },
+    "invalid_auth": {
+      "message": "Crafty Controller rejected the API token"
+    },
+    "start_failed": {
+      "message": "Crafty Controller couldn't start the server: {error}"
+    },
+    "stop_failed": {
+      "message": "Crafty Controller couldn't stop the server: {error}"
     }
   }
 }

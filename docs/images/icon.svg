@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Source art for brand/icon.png (256 px), brand/icon@2x.png (512 px) and docs/images/logo.png: a cube (a server)
+       with a power symbol (start and stop). Original artwork for this project; transparent background. -->
+  <title>Crafty Controller for Home Assistant</title>
+  <polygon points="256,36 448,146 256,256 64,146" fill="#67e8f9" stroke="#a5f3fc" stroke-width="3"/>
+  <polygon points="64,146 256,256 256,476 64,366" fill="#0a8fb0" stroke="#a5f3fc" stroke-width="3"/>
+  <polygon points="448,146 256,256 256,476 448,366" fill="#175e75" stroke="#a5f3fc" stroke-width="3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M 205 196 A 84 84 0 1 0 307 196" stroke="#083344" stroke-width="44"/>
+    <path d="M 205 196 A 84 84 0 1 0 307 196" stroke="#ffffff" stroke-width="28"/>
+    <line x1="256" y1="160" x2="256" y2="262" stroke="#083344" stroke-width="44"/>
+    <line x1="256" y1="160" x2="256" y2="262" stroke="#ffffff" stroke-width="28"/>
+  </g>
+</svg>

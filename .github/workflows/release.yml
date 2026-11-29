@@ -3,14 +3,15 @@
 # (.gitea/workflows/release.yml publishes them on Gitea first; both use the scripts in scripts/.)
 #
 # GitHub ends up with the same releases as Gitea: the same files, title and notes. Releases start on Gitea, and
-# Gitea's push mirror brings their tags here (every 8 hours). Every push from the mirror starts this workflow:
-#   1. plan: lists the version tags with no published release here yet (scripts/plan_github_releases.py).
+# Gitea's push mirror brings their tags here. Every push from the mirror starts this workflow:
+#   1. plan: lists the release tags with no published release here yet (scripts/plan_github_releases.py).
 #      Checking every tag, not only the one pushed, matters: when more than three tags arrive in one push GitHub
 #      starts no workflow for any of them, and a release whose run failed gets another go at the next push.
 #   2. release: for each of them, oldest first, checks out the tag, runs every check, builds the same files Gitea
 #      built (the builds are repeatable, byte for byte) and publishes them with the same title and notes.
 # Actions tab → Release → Run workflow does the same straight away, without waiting for the mirror.
 # It never creates a tag: the mirror deletes tags Gitea doesn't have, so a tag made here wouldn't last.
+# actions/checkout is fine here: this workflow never runs on pull requests, where checkout's report is sent.
 name: Release
 
 on:
@@ -19,15 +20,17 @@ on:
     tags: ["v*.*.*", "V*.*.*"]
   workflow_dispatch:
 
-# Read-only by default; only the job that publishes may write.
-permissions:
-  contents: read
-
-# No telemetry from the tools this runs: the GitHub CLI (gh) sends usage telemetry unless told not to, and the
-# runner's gh is always the latest. GH_TELEMETRY is gh's own switch; DO_NOT_TRACK is the common one other tools follow.
 env:
+  # No telemetry from any tool a job runs (gh's opt-out, and DO_NOT_TRACK for the rest). Checked by test_release.py.
   GH_TELEMETRY: "false"
   DO_NOT_TRACK: "1"
+
+defaults:
+  run:
+    shell: bash
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
 
 # One run at a time: a mirror push that moves main and brings a tag starts this twice, and the second run then
 # finds the release already published instead of racing the first to create it.
@@ -38,6 +41,8 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # to read the tags and the releases
     outputs:
       releases: ${{ steps.plan.outputs.releases }}
     steps:
@@ -46,11 +51,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # every tag, to compare with GitHub's releases
 
-      - name: Find the version tags GitHub has no release for
+      - name: Find the release tags GitHub has no release for
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           gh release list --limit 1000 --json tagName,isDraft > releases.json
           python3 scripts/plan_github_releases.py releases.json "$GITHUB_OUTPUT"
 
@@ -72,7 +78,7 @@ jobs:
           persist-credentials: false
           ref: ${{ matrix.tag }} # the release is built from its tag, as on Gitea
 
-      # Home Assistant 2026.11 runs on Python 3.14, the only version this integration supports
+      # Home Assistant 2026.11 runs on Python 3.14
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -83,36 +89,14 @@ jobs:
           TAG: ${{ matrix.tag }}
         run: python3 scripts/release_notes.py "$TAG" "$GITHUB_REPOSITORY" notes.md >> "$GITHUB_OUTPUT"
 
-      - name: Install what the checks need
-        run: pip install ruff==0.17.6
-
-      - name: Lint and format (ruff)
-        run: ruff check && ruff format --check
-
-      - name: Run every test
-        run: |
-          python3 tests/test_integration.py
-          python3 tests/test_release.py
-
       # The asset keeps the same name in every release: .../releases/latest/download/crafty_controller.zip relies on it.
-      - name: Build crafty_controller.zip, and check it installs as custom_components/crafty_controller/
-        run: python3 scripts/build_package.py
+      - name: Lint, tests, and build crafty_controller.zip
+        run: scripts/check.sh
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ matrix.tag }}
           TITLE: ${{ steps.notes.outputs.title }}
-          PRERELEASE: ${{ steps.notes.outputs.prerelease }}
           LATEST: ${{ matrix.latest }}
-        run: |
-          # A draft on this tag is what GitHub leaves when a tag goes missing from Gitea for a while: replace it.
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
-            gh release delete "$TAG" --yes
-          fi
-          # "Latest" only for the newest version without a suffix, so publishing an older version after a newer one
-          # doesn't make it the one .../releases/latest/download/ hands out.
-          flags=(--latest="$LATEST")
-          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-          # --verify-tag: publish on the tag Gitea sent, and never create one
-          gh release create "$TAG" dist/* --verify-tag --title "$TITLE" --notes-file notes.md "${flags[@]}"
+        run: scripts/publish_github_release.sh "$TAG" "$TITLE" notes.md "$LATEST"

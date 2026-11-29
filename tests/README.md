@@ -1,18 +1,18 @@
 # Tests
 
-Run everything from the repository root. Each test is a plain Python script, not a pytest suite: it prints what it
-checks and exits non-zero if anything failed. These are the commands the Test workflow runs:
+The tests use `pytest` with `pytest-homeassistant-custom-component`, so a real Home Assistant runs in the test process. Crafty is faked at the HTTP layer (`conftest.py`), so they need no network and no Crafty. Run them from the repository root, as [CONTRIBUTING.md](../CONTRIBUTING.md#checking-a-change) shows; `scripts/check.sh tests` is what the workflows run.
 
-```sh
-python3 tests/test_integration.py
-python3 tests/test_release.py
-```
-
-| Script | What it checks |
+| File | What it checks |
 |---|---|
-| `test_integration.py` | Simulation test for the Crafty Controller integration: entities, odd and hostile replies (wrong types, invalid server IDs, redirects, oversized bodies), the stats request limit, start/stop, and the set-up, reconfigure and reauth flows |
-| `test_release.py` | The release scripts in `scripts/`: the version check and notes, building and checking the zip, publishing to a fake Gitea server, and working out which releases GitHub still needs |
+| `conftest.py` | Not a test: the fake Crafty (servers, and every way a reply can go wrong), a config entry for it, and setting the integration up |
+| `fixtures/` | Replies recorded from a real Crafty (`servers.json`, `stats.json`), other reply shapes Crafty sends, and malformed ones |
+| `test_init.py` | Set-up and unload, a Crafty that can't be reached or rejects the token at start-up, devices (maker, model, link), unique IDs, servers added, removed, renamed, hostile server lists, one server failing, invalid server IDs, the stats request limit, deleting a stale device, entity ID renames |
+| `test_config_flow.py` | The set-up form, every error it can show (and recovering from it), duplicates, reconfigure and reauth |
+| `test_switch.py` | The switch's state, starting and stopping, the requested state shown while Crafty catches up, and refused actions |
+| `test_binary_sensor.py` | The status sensor, a server that's still starting, Crafty's different reply shapes, odd values |
+| `test_diagnostics.py` | The diagnostics download, and that no token, address or path survives redaction |
+| `test_helpers.py` | The pure functions: tidying a URL, server IDs, flags, ports and parsing a recorded reply |
+| `test_translations.py` | Every entity's name and icon, the English names, every form field's description, every message the code uses, and no URLs in translations (hassfest refuses them) |
+| `test_release.py` | The release scripts (versions, notes, the zip, publishing to a fake Gitea, planning GitHub's releases), every workflow's telemetry and shell settings, and that the minimum Home Assistant version and docs links agree everywhere |
 
-[CONTRIBUTING.md](../CONTRIBUTING.md#checking-a-change) says which to run for which change, and how long each takes.
-The tests stand in for Home Assistant (`stubs.py`), so they can't prove the integration works on a real Home
-Assistant: try changes on a real installation too.
+`requirements_test.txt` currently brings in Home Assistant 2026.10 (the newest the test package offers), so the test of Home Assistant 2026.11's entity ID rename is skipped until it is bumped. Try each release on a real Home Assistant 2026.11 as well.

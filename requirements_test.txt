@@ -1,0 +1,7 @@
+# What the tests need: a real Home Assistant in the test process, with pytest and its plugins (syrupy, aioclient_mock,
+# ...). The package pins all of those itself, so nothing else goes here.
+#
+# 0.13.375 brings in Home Assistant 2026.10.4. The integration targets 2026.11, but no release of this package for
+# 2026.11 exists yet (2026-11-29): bump it, as a maintenance release, as soon as one does. Until then the one test that
+# needs 2026.11 (the entity ID rename hook) is skipped, and each release is also tried on a real Home Assistant 2026.11.
+pytest-homeassistant-custom-component==0.13.375

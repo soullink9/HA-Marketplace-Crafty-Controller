@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "data": {
+    "stats_id": 5123,
+    "created": "2026-11-29T15:59:30",
+    "server_id": {
+      "server_id": "6f1c2a9e-4b7d-4e2a-9c1f-0a5b8e3d7c21",
+      "server_name": "Survival",
+      "server_ip": "192.168.1.20",
+      "server_port": 25565,
+      "type": "minecraft-java"
+    },
+    "started": "2026-11-29 09:12:03",
+    "running": true,
+    "cpu": 3.21,
+    "mem": "1.4GB",
+    "mem_percent": 17,
+    "world_name": "world",
+    "world_size": "312.5MB",
+    "server_port": 25565,
+    "int_ping_results": "True",
+    "online": 2,
+    "max": 20,
+    "players": "['alex', 'sam']",
+    "desc": "A Minecraft Server",
+    "version": "Paper 1.21.10",
+    "updating": false,
+    "waiting_start": false,
+    "first_run": false,
+    "crashed": false,
+    "downloading": false
+  }
+}

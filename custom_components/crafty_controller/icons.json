@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "switch": {
+      "power": {
+        "default": "mdi:minecraft"
+      }
+    },
+    "binary_sensor": {
+      "status": {
+        "default": "mdi:lan-disconnect",
+        "state": {
+          "on": "mdi:lan-connect"
+        }
+      }
+    }
+  }
+}
