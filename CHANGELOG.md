@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.12.12
+
+Dependency update. Nothing changes in how Crafty Controller works.
+
+The integration has no Python requirements of its own, so a vulnerability fix in a library Home Assistant uses
+reaches you through Home Assistant itself: keep Home Assistant up to date (2026.12.2 is the latest).
+
+### Repository
+
+- CI moves to the latest pinned versions: `ruff` 0.17.6 → 0.17.7 (it now escapes file paths and messages in its
+  GitHub Actions output), and the Gitea jobs' `python:3.14-trixie` image moves to the 2026-12-08 build (Python
+  3.14.11).
+- `actions/checkout` 7.0.1, `actions/setup-python` 7.1.0, the hassfest action and the HACS action were already the
+  latest and are unchanged.
+- `pytest-homeassistant-custom-component` stays at 0.13.375 (Home Assistant 2026.10.4): no newer release exists yet.
+  The Home Assistant it pins has known advisories in Pillow and orjson. The integration calls neither, and that
+  environment is only installed to run the tests; Home Assistant 2026.12.2 ships the fixed Pillow.
+
 ## 2026.11.29
 
 Versions are now dates: this is the release after 1.4.3, and the Marketplace offers it as an update as usual.

@@ -15,7 +15,7 @@ pytest
 python3 scripts/build_package.py
 ```
 
-With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest`, and `uvx ruff@0.17.6 check` for ruff.
+With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest`, and `uvx ruff@0.17.7 check` for ruff.
 
 `scripts/check.sh` runs the same steps (installing first) and is what every workflow runs: Gitea's runner on every push, and GitHub's CI, which also runs Home Assistant's `hassfest` and the Marketplace's own checks. Those two come from GitHub and only run there. `pytest --cov=custom_components.crafty_controller --cov-report=term-missing` shows what the tests cover.
 
