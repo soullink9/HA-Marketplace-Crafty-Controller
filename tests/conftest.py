@@ -1,4 +1,4 @@
-"""Fixtures shared by the tests: custom integrations enabled, a fake Crafty, and a config entry for it.
+"""Fixtures shared by the tests: a fake Crafty, and a config entry for it (custom integrations load by default).
 
 The fake Crafty answers at the HTTP layer through Home Assistant's `aioclient_mock`, so the integration runs exactly
 as it does in Home Assistant, with no network. Tests change its state (servers, failure modes) and read the result
@@ -16,8 +16,8 @@ from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
 from custom_components.crafty_controller.const import DOMAIN
@@ -61,9 +61,23 @@ class FakeCrafty:
     def __init__(self) -> None:
         """Start with three servers and nothing misbehaving."""
         self.servers: dict[str, dict] = {
-            SURVIVAL: {"name": "Survival", "port": 25565, "running": True, "ping": True, "type": "minecraft-java"},
-            CREATIVE: {"name": "Creative", "port": 25566, "running": False, "ping": False, "type": "minecraft-java"},
-            SPARSE: {"name": None, "port": None, "running": False, "ping": False, "type": None},
+            SURVIVAL: {
+                "name": "Survival",
+                "port": 25565,
+                "running": True,
+                "ping": True,
+                "type": "minecraft-java",
+                "version": "Paper 1.21.10",
+            },
+            CREATIVE: {
+                "name": "Creative",
+                "port": 25566,
+                "running": False,
+                "ping": False,
+                "type": "minecraft-java",
+                "version": "False",  # what Crafty sends while a server can't be pinged
+            },
+            SPARSE: {"name": None, "port": None, "running": False, "ping": False, "type": None, "version": None},
         }
         self.list_reply: tuple[int, bytes, dict] | None = None
         self.list_error: BaseException | None = None
@@ -125,23 +139,20 @@ class FakeCrafty:
             status, body = self.stats_reply[server_id]
             return AiohttpClientMockResponse(method, url, status=status, response=body)
         server = self.servers[server_id]
-        stats = {
+        stats: dict[str, Any] = {
             "server_id": self.record(server_id, server),
             "running": server["running"],
             "int_ping_results": "True" if server["ping"] else "False",
             "server_port": server["port"],
         }
+        if server.get("version") is not None:
+            stats["version"] = server["version"]
         return self.reply(method, url, 200, {"status": "ok", "data": stats})
 
     @staticmethod
     def reply(method: str, url: URL, status: int, body: Any) -> AiohttpClientMockResponse:
         """A JSON reply."""
         return AiohttpClientMockResponse(method, url, status=status, json=body)
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Let Home Assistant load the integration from custom_components/ in every test."""
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 # Entities
 
-Each Minecraft server in Crafty becomes one Home Assistant **device**, named after the server, with Crafty Controller as its maker and the server type Crafty reports (such as `minecraft-java`) as its model. **Visit** on the device page opens the server's page in Crafty. Every device has two entities.
+Each Minecraft server in Crafty becomes one Home Assistant **device**, named after the server, with Crafty Controller as its maker, the server type Crafty reports (such as `minecraft-java`) as its model, and the Minecraft version the server runs (such as `Paper 1.21.10`) as its software version. Crafty can only read the version while the server is running, so a server that has never run since it was added shows none until it has. **Visit** on the device page opens the server's page in Crafty. Every device has two entities.
 
 | Entity | Type | Entity ID (server "Survival") | On means | Off means |
 |---|---|---|---|---|

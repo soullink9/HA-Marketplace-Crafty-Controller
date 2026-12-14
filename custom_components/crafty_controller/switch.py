@@ -1,7 +1,7 @@
 """Switch platform: one on/off switch per Crafty server."""
 
 import time
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
@@ -40,12 +40,14 @@ class CraftySwitch(CraftyEntity, SwitchEntity):
         self._pending_until = 0.0
 
     @property
+    @override
     def is_on(self) -> bool:
         """On while Crafty reports the server process running.
 
         Right after a start or stop it shows the state asked for instead, until Crafty reports that state or
         PENDING_STATE_SECONDS pass (then whatever Crafty reports wins, e.g. a server that crashed on start)."""
-        running = self.server.get("running", False)
+        server = self.server
+        running = server is not None and server["running"]
         if self._pending is not None and (running == self._pending or time.monotonic() >= self._pending_until):
             self._pending = None
         return running if self._pending is None else self._pending
@@ -69,10 +71,12 @@ class CraftySwitch(CraftyEntity, SwitchEntity):
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Start the Minecraft server."""
         await self._send("start_server", True)
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Stop the Minecraft server."""
         await self._send("stop_server", False)

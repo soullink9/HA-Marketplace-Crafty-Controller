@@ -41,6 +41,7 @@
     "error": {
       "cannot_connect": "Cannot reach Crafty at that address",
       "invalid_auth": "Crafty rejected the API token",
+      "redirect": "Crafty answered with a redirect to another address. Enter the address it redirects to (often the https address instead of the http one).",
       "unknown": "Something unexpected went wrong. The Home Assistant log has the details."
     },
     "abort": {
@@ -71,6 +72,18 @@
     },
     "stop_failed": {
       "message": "Crafty Controller couldn't stop the server: {error}"
+    },
+    "unreachable": {
+      "message": "Crafty Controller can't be reached: {error}"
+    },
+    "redirect": {
+      "message": "Crafty Controller answered with a redirect to another address"
+    }
+  },
+  "issues": {
+    "redirect": {
+      "title": "Crafty Controller redirects to another address",
+      "description": "Crafty at {url} answered with a redirect, so Home Assistant can't reach it there. Redirects are never followed, so that the API token only goes to the address you set up. To fix this, go to **Settings → Devices & services → Crafty Controller**, open the ⋮ menu, select **Reconfigure** and enter the address Crafty redirects to (often the https address instead of the http one, or a different port). This message goes away once Crafty answers at the new address."
     }
   }
 }

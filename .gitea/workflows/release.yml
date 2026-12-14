@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: write # to publish the release
     container:
-      # Home Assistant 2026.11 runs on Python 3.14. Pinned by digest, so a changed image can't slip into a run. To
+      # Home Assistant 2026.12 runs on Python 3.14. Pinned by digest, so a changed image can't slip into a run. To
       # update: take the digest of python:3.14-trixie from Docker Hub's registry API, and replace it everywhere.
       image: python:3.14-trixie@sha256:66092eb6ee511638a8923191cfb9e508740ab7c40c2b38e34e00d3b890ff2947
     steps:

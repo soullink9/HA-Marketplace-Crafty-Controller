@@ -19,6 +19,7 @@ None. Nothing in this project sends telemetry, analytics, usage or crash reports
 | GitHub CLI (`gh`) | GitHub's release workflow | Sends usage telemetry by default; turned off with `GH_TELEMETRY=false` and `DO_NOT_TRACK=1` in every workflow |
 | `actions/checkout` | GitHub workflows | On pull requests to a public repository it reports a "stale merge" to GitHub, with no switch to turn it off; workflows that run on pull requests fetch the code with plain `git` instead |
 | hassfest, the HACS action, `actions/setup-python`, ruff | GitHub workflows | Checked: no telemetry |
+| `pytest-homeassistant`, mypy | The tests and the type check, in every workflow | Checked: no telemetry. The tests also block all network access |
 | pip | Every workflow, installing ruff and the test packages from PyPI | Its User-Agent (operating system, Python version) feeds PyPI's public download statistics. That is PyPI's server log, not code in this repository, and can't be switched off. Its "new version" check is turned off |
 
 ## Security

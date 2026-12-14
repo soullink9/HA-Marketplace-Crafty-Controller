@@ -44,7 +44,7 @@ jobs:
             git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
           git log -1 --format='Testing %h %s'
-      # Home Assistant 2026.11 runs on Python 3.14
+      # Home Assistant 2026.12 runs on Python 3.14
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"

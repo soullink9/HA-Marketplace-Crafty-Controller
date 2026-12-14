@@ -11,7 +11,7 @@ ID of its own, so an entry is matched to a Crafty by its URL instead of a unique
 
 from collections.abc import Mapping
 import logging
-from typing import Any
+from typing import Any, override
 
 from aiohttp import ClientResponseError
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
@@ -20,7 +20,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import probatio
 
 from .const import DOMAIN, ERRORS, EXAMPLE_URL
-from .coordinator import request
+from .coordinator import RedirectError, request
 from .helpers import tidy_url
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,6 +42,9 @@ class CraftyFlow(ConfigFlow, domain=DOMAIN):
         except ClientResponseError as err:
             # 401/403 = Crafty rejected the token; any other HTTP error = trouble reaching it.
             return {"base": "invalid_auth" if err.status in (401, 403) else "cannot_connect"}
+        except RedirectError:
+            # Most often http:// sent on to https://, or a proxy adding a path: the user can fix the address.
+            return {"base": "redirect"}
         except ERRORS:
             return {"base": "cannot_connect"}
         except Exception:
@@ -50,6 +53,7 @@ class CraftyFlow(ConfigFlow, domain=DOMAIN):
             return {"base": "unknown"}
         return {}
 
+    @override
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the form, tidy what was typed, and only save it once listing servers works."""
         errors: dict[str, str] = {}

@@ -1,5 +1,7 @@
 """Binary sensor platform: an online/offline status sensor per Crafty server."""
 
+from typing import override
+
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -29,6 +31,8 @@ class CraftyStatus(CraftyEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
     @property
+    @override
     def is_on(self) -> bool:
         """Online once Crafty's ping gets an answer, i.e. players can join (still off while the server starts)."""
-        return self.server.get("online", False)
+        server = self.server
+        return server is not None and server["online"]

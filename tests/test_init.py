@@ -1,15 +1,17 @@
 """Set-up, unload, failures at set-up, and keeping the devices in step with Crafty's server list."""
 
-from aiohttp import ClientConnectionError
+import logging
+from unittest.mock import MagicMock
+
+from aiohttp import ClientConnectionError, ClientSSLError
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.entity import Entity
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.crafty_controller import const
 from custom_components.crafty_controller.const import DOMAIN
@@ -37,10 +39,25 @@ async def test_devices(hass: HomeAssistant, setup_integration, device_registry: 
     assert device.name == "Survival"
     assert device.manufacturer == "Crafty Controller"
     assert device.model == "minecraft-java"
+    assert device.sw_version == "Paper 1.21.10"
     assert device.configuration_url == f"https://crafty.test:8443/panel/server_detail?id={SURVIVAL}"
     sparse = device_of(device_registry, SPARSE)
     assert sparse.name == SPARSE  # no name in Crafty: the server ID
     assert sparse.model is None
+    assert sparse.sw_version is None
+    assert device_of(device_registry, CREATIVE).sw_version is None  # stopped: Crafty sends "False" for the version
+
+
+async def test_device_version_follows_crafty(
+    hass: HomeAssistant, crafty: FakeCrafty, setup_integration, device_registry: dr.DeviceRegistry
+) -> None:
+    """A server updated to another Minecraft version shows it; a server that stops keeps its last known version."""
+    crafty.servers[SURVIVAL]["version"] = "Paper 1.21.11"
+    await setup_integration()
+    assert device_of(device_registry, SURVIVAL).sw_version == "Paper 1.21.11"
+    crafty.servers[SURVIVAL].update(running=False, ping=False, version="False")
+    await setup_integration()
+    assert device_of(device_registry, SURVIVAL).sw_version == "Paper 1.21.11"
 
 
 async def test_unique_ids_never_change(
@@ -149,6 +166,67 @@ async def test_failed_poll_keeps_devices(
     assert hass.states.get("switch.survival").state == STATE_ON
 
 
+async def test_unreachable_logged_once_at_info(
+    hass: HomeAssistant, crafty: FakeCrafty, setup_integration, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A Crafty that is switched off is logged once at info level, not as an error on every poll, and once back."""
+    caplog.clear()
+    crafty.list_error = ClientConnectionError("refused")
+    await setup_integration()
+    await setup_integration()
+    unavailable = [record for record in caplog.records if "is unavailable" in record.getMessage()]
+    assert [record.levelno for record in unavailable] == [logging.INFO]
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR]
+    crafty.list_error = None
+    await setup_integration()
+    assert [record.levelno for record in caplog.records if "recovered" in record.getMessage()] == [logging.INFO]
+
+
+async def test_certificate_problem_logged_as_error(
+    hass: HomeAssistant, crafty: FakeCrafty, setup_integration, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A certificate Home Assistant doesn't trust is a problem to fix, not a switched-off Crafty: it is an error."""
+    caplog.clear()
+    crafty.list_error = ClientSSLError(MagicMock(), OSError("certificate verify failed"))
+    await setup_integration()
+    assert hass.states.get("switch.survival").state == STATE_UNAVAILABLE
+    assert [record for record in caplog.records if record.levelno == logging.ERROR]
+
+
+async def test_redirect_raises_repair_issue(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    crafty: FakeCrafty,
+    setup_integration,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """A Crafty that redirects gets a repair issue telling the user to reconfigure; it goes once Crafty answers."""
+    issue_id = f"redirect_{config_entry.entry_id}"
+    crafty.list_reply = (301, b"", {"Location": "https://crafty.test:8443/api/v2/servers"})
+    await setup_integration()
+    issue = issue_registry.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert (issue.translation_key, issue.is_fixable, issue.config_entry_id) == (
+        "redirect",
+        False,
+        config_entry.entry_id,
+    )
+    assert issue.translation_placeholders == {"url": "https://crafty.test:8443"}
+    assert hass.states.get("switch.survival").state == STATE_UNAVAILABLE
+
+    crafty.list_reply = None
+    await setup_integration()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+    assert hass.states.get("switch.survival").state == STATE_ON
+
+
+async def test_empty_server_list(hass: HomeAssistant, crafty: FakeCrafty, setup_integration) -> None:
+    """A token that can see no servers (Crafty sends no data at all) just means no entities, not an error."""
+    crafty.list_reply = (200, b'{"status": "ok"}', {})
+    await setup_integration()
+    assert hass.states.async_entity_ids("switch") == []
+
+
 @pytest.mark.parametrize(
     "reply",
     [
@@ -253,10 +331,6 @@ def test_entity_id_rename_hook_defined() -> None:
     assert "async_entity_id_changed" in vars(CraftyEntity)
 
 
-@pytest.mark.skipif(
-    not hasattr(Entity, "async_entity_id_changed"),
-    reason="needs Home Assistant 2026.11; requirements_test.txt still brings in an older one",
-)
 async def test_entity_id_rename_keeps_entity(
     hass: HomeAssistant, setup_integration, entity_registry: er.EntityRegistry
 ) -> None:

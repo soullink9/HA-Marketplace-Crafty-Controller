@@ -1,7 +1,16 @@
 # What the tests need: a real Home Assistant in the test process, with pytest and its plugins (syrupy, aioclient_mock,
-# ...). The package pins all of those itself, so nothing else goes here.
+# ...). Home Assistant's own pytest-homeassistant pins all of those itself, so nothing else goes here except what the
+# checks run directly.
 #
-# 0.13.375 brings in Home Assistant 2026.10.4. The integration targets 2026.11, but no release of this package for
-# 2026.11 exists yet (2026-11-29): bump it, as a maintenance release, as soon as one does. Until then the one test that
-# needs 2026.11 (the entity ID rename hook) is skipped, and each release is also tried on a real Home Assistant 2026.11.
-pytest-homeassistant-custom-component==0.13.375
+# pytest-homeassistant is released with Home Assistant (same version number): 2026.12.2 brings in Home Assistant
+# 2026.12.2. Bump it together with the minimum Home Assistant version. It replaces pytest-homeassistant-custom-component,
+# which was retired in November 2026.
+pytest-homeassistant==2026.12.2
+
+# The type check (scripts/check.sh tests runs it after pytest): mypy with the strict settings in pyproject.toml, the
+# Platinum quality scale rule strict-typing. Its own dependencies are pinned too, so every run checks the same way.
+mypy==2.4.1
+ast-serialize==0.13.1
+librt==0.17.0
+mypy-extensions==1.2.0
+pathspec==1.1.1

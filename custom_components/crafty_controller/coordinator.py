@@ -7,15 +7,16 @@ config flow (checking new details) both use it, so timeouts, auth and response c
 import asyncio
 import json
 import logging
-from typing import Any
+from typing import Any, override
 
-from aiohttp import ClientResponseError, ClientSession
+from aiohttp import ClientConnectionError, ClientResponseError, ClientSession, ClientSSLError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 
 from .const import (
     DOMAIN,
@@ -26,7 +27,7 @@ from .const import (
     TIMEOUT,
     UPDATE_INTERVAL,
 )
-from .helpers import parse_server, server_path, valid_server_id
+from .helpers import CraftyServer, JsonObject, parse_server, server_path, valid_server_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +35,14 @@ _LOGGER = logging.getLogger(__name__)
 type CraftyConfigEntry = ConfigEntry[CraftyCoordinator]
 
 
-async def request(session: ClientSession, method: str, url: str, token: str) -> dict:
+class RedirectError(ValueError):
+    """Crafty (or a reverse proxy in front of it) answered with a redirect, which is never followed.
+
+    A ValueError, so it is one of const.ERRORS; callers that can tell the user what to do about it catch it first.
+    """
+
+
+async def request(session: ClientSession, method: str, url: str, token: str) -> JsonObject:
     """Call a Crafty API v2 endpoint and return the decoded JSON body.
 
     Raises one of const.ERRORS on any failure. For HTTP errors the exception is an aiohttp ClientResponseError,
@@ -47,7 +55,7 @@ async def request(session: ClientSession, method: str, url: str, token: str) -> 
         method, url, headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT, allow_redirects=False
     ) as resp:
         if 300 <= resp.status < 400:
-            raise ValueError(f"Crafty answered with a redirect ({resp.status}); use the address it redirects to")
+            raise RedirectError(f"Crafty answered with a redirect ({resp.status}); use the address it redirects to")
         resp.raise_for_status()
         # Read at most MAX_RESPONSE_BYTES; a bigger reply is not from a healthy Crafty.
         raw = bytearray()
@@ -70,7 +78,7 @@ async def request(session: ClientSession, method: str, url: str, token: str) -> 
     return body
 
 
-class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
+class CraftyCoordinator(DataUpdateCoordinator[dict[str, CraftyServer]]):
     """Fetches every server's state each UPDATE_INTERVAL.
 
     `data` is a dict keyed by Crafty server ID, values as built by helpers.parse_server. A server missing from
@@ -92,20 +100,30 @@ class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         # Crafty's last replies as they came, for diagnostics (redacted there): they make a bug report useful.
         self.last_replies: dict[str, Any] = {}
 
-    async def call(self, method: str, path: str) -> dict:
+    async def call(self, method: str, path: str) -> JsonObject:
         """Call a Crafty endpoint, e.g. call("GET", "/servers"). Raises const.ERRORS."""
         return await request(self.session, method, self.base + path, self._token)
 
-    async def _stats(self, server_id: str) -> dict:
+    async def _stats(self, server_id: str) -> JsonObject:
         """One server's stats, waiting for a free slot so at most MAX_PARALLEL_STATS requests run at once."""
         async with self._stats_slots:
             return await self.call("GET", server_path(server_id, "stats"))
 
-    async def _list_servers(self) -> dict[str, dict]:
+    @property
+    def redirect_issue_id(self) -> str:
+        """The ID of this entry's "Crafty redirects" repair issue (one per entry, so two Craftys don't share one)."""
+        return f"redirect_{self.config_entry.entry_id}"
+
+    async def _list_servers(self) -> dict[str, JsonObject]:
         """GET /servers: every valid server record this API token can see, keyed by server ID.
 
-        If this fails, the whole update fails and every entity goes unavailable until Crafty answers again. A token
-        Crafty rejects raises ConfigEntryAuthFailed, which makes Home Assistant ask for a new one (the reauth flow).
+        If this fails, the whole update fails and every entity goes unavailable until Crafty answers again:
+        - A token Crafty rejects raises ConfigEntryAuthFailed, which makes Home Assistant ask for a new one (reauth).
+        - A Crafty that can't be reached at all (switched off, network down, no answer) raises
+          UpdateFailedUnreachable, which Home Assistant logs once at info level, and once more when it is back.
+        - A redirect also raises a repair issue, because only the user can fix it (by reconfiguring the address).
+        - Anything else (an HTTP error, a certificate problem, a reply that isn't Crafty's) is logged once as an
+          error, so it isn't mistaken for a Crafty that is merely switched off.
         """
         try:
             reply = await self.call("GET", "/servers")
@@ -113,8 +131,31 @@ class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             if err.status in (401, 403):
                 raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="invalid_auth") from err
             raise _cannot_connect(err) from err
+        except RedirectError as err:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self.redirect_issue_id,
+                config_entry_id=self.config_entry.entry_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="redirect",
+                translation_placeholders={"url": self.url},
+            )
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="redirect") from err
+        except ClientSSLError as err:
+            # A certificate Home Assistant doesn't trust: Crafty is there, the setting or the certificate is wrong.
+            raise _cannot_connect(err) from err
+        except (ClientConnectionError, TimeoutError) as err:
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN,
+                translation_key="unreachable",
+                translation_placeholders={"error": str(err) or type(err).__name__},
+            ) from err
         except ERRORS as err:
             raise _cannot_connect(err) from err
+        # Crafty answers at the address that was set up, so any earlier redirect problem is solved.
+        ir.async_delete_issue(self.hass, DOMAIN, self.redirect_issue_id)
         self.last_replies = {"servers": reply, "stats": {}}
 
         listed = reply.get("data")
@@ -124,7 +165,7 @@ class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="bad_server_list")
 
         # Keep only proper server records with a valid ID, each ID once.
-        servers: dict[str, dict] = {}
+        servers: dict[str, JsonObject] = {}
         for record in listed:
             server_id = valid_server_id(record.get("server_id")) if isinstance(record, dict) else None
             if server_id is None:
@@ -137,7 +178,8 @@ class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         _LOGGER.debug("Crafty returned %d server(s)", len(servers))
         return servers
 
-    async def _async_update_data(self) -> dict[str, dict]:
+    @override
+    async def _async_update_data(self) -> dict[str, CraftyServer]:
         """List the servers, then fetch every server's stats, a few at a time.
 
         A server whose stats fail is left out of the data, so only its own entities go unavailable."""
@@ -146,7 +188,7 @@ class CraftyCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         # return_exceptions=True: one failing server (e.g. a 403) does not take the others down with it.
         stats = await asyncio.gather(*(self._stats(server_id) for server_id in servers), return_exceptions=True)
 
-        data: dict[str, dict] = {}
+        data: dict[str, CraftyServer] = {}
         for (server_id, server), result in zip(servers.items(), stats):
             if isinstance(result, BaseException):
                 # Leave it out of `data`; its entities will show as unavailable.

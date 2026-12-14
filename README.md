@@ -26,7 +26,7 @@ Every Minecraft server in Crafty becomes a device in **Settings → Devices & se
 
 ## Install
 
-**Needs:** Home Assistant 2026.11 or newer.
+**Needs:** Home Assistant 2026.12 or newer.
 
 1. **Download.** Install **Crafty Controller** from the Marketplace (**Settings → Marketplace**), or copy [`custom_components/crafty_controller`](custom_components/crafty_controller) into `/config/custom_components/` and restart.
 2. **Add the integration.** **Settings → Devices & services → Add integration → Crafty Controller**.

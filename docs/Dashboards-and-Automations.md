@@ -2,6 +2,16 @@
 
 Examples to copy, using only Home Assistant's built-in cards and automations. They use a server called "Survival"; change `survival` in the entity IDs to your server's (see [Entities](Entities.md)).
 
+## What you can do with it
+
+- **See at a glance** which servers are running and which are ready to join, on any dashboard.
+- **Start a server from your phone** when the kids want to play, without opening Crafty.
+- **Get told when it's ready**: the Status sensor turns on only once players can connect.
+- **Save power and memory** by stopping servers at night or when nobody is playing, and starting them for the weekend.
+- **Use it in voice and scenes**: the switch works with any Home Assistant voice assistant or scene, like any other switch.
+
+The sections below have ready-made examples for each.
+
 ## A card for your servers
 
 An **Entities** card with each server's switch and status. Add a card, choose **Manual**, and paste:

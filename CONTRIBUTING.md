@@ -4,7 +4,7 @@ Thanks for helping out. [Development](docs/Development.md) explains how the code
 
 ## Checking a change
 
-Every check runs on Python 3.14, the version Home Assistant 2026.11 runs on. In a virtual environment:
+Every check runs on Python 3.14, the version Home Assistant 2026.12 runs on. In a virtual environment:
 
 ```sh
 python3.14 -m venv .venv && . .venv/bin/activate
@@ -12,12 +12,15 @@ python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.tx
 python -m pip install -r requirements_test.txt
 ruff check && ruff format --check
 pytest
+mypy
 python3 scripts/build_package.py
 ```
 
-With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest`, and `uvx ruff@0.17.7 check` for ruff.
+With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest` and `.venv/bin/mypy`, and `uvx ruff@0.17.7 check` for ruff.
 
-`scripts/check.sh` runs the same steps (installing first) and is what every workflow runs: Gitea's runner on every push, and GitHub's CI, which also runs Home Assistant's `hassfest` and the Marketplace's own checks. Those two come from GitHub and only run there. `pytest --cov=custom_components.crafty_controller --cov-report=term-missing` shows what the tests cover.
+`scripts/check.sh` runs the same steps (installing first) and is what every workflow runs: Gitea's runner on every push, and GitHub's CI, which also runs Home Assistant's `hassfest` and the Marketplace's own checks. Those two come from GitHub and only run there.
+
+`mypy` checks the types with the strict settings Home Assistant uses for its own Platinum integrations (in `pyproject.toml`). To see what the tests cover, install `pytest-cov` into your virtual environment (it isn't part of the checks) and run `pytest --cov=custom_components.crafty_controller --cov-report=term-missing`; every module stays above 95% (the quality scale's `test-coverage` rule), and `config_flow.py` at 100%.
 
 ## Standards for every change
 
@@ -33,6 +36,8 @@ With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip 
 - **No secrets anywhere.** The API token lives only in the config entry; logs never show it, and diagnostics redact it.
 - **Security trade-offs are written down** in [Development](docs/Development.md#security-trade-offs) when a hardening step is deliberately skipped.
 - **Unique IDs are permanent.** Changing an entity's translation key (part of its unique ID), its English name or a state value is a breaking change.
+- **Fully typed.** Every function has type hints and `mypy` passes; a value from Crafty stays `Any` only until it is checked (`helpers.py`).
+- **Keep the quality scale true.** [`quality_scale.yaml`](custom_components/crafty_controller/quality_scale.yaml) says how the integration meets each rule of Home Assistant's [integration quality scale](https://www.home-assistant.io/docs/quality_scale/). A change that affects a rule updates its entry in the same commit.
 - **Keep it minimal.** The goal is a small integration: on/off, status, port, name. Think twice before adding more.
 
 ### Test layout
@@ -54,7 +59,7 @@ Set the integration up the way Home Assistant does (`MockConfigEntry(...).add_to
 
 ### The Marketplace
 
-`hacs.json` at the root is the Marketplace's file: the name it lists and the oldest Home Assistant the integration works with, now `2026.11.0`. The integration is a custom repository (the README's button adds it); it isn't in the Marketplace's default list. `hacs.json` doesn't set `zip_release`: the Marketplace installs `custom_components/crafty_controller/` straight from the tagged source, and the release zip is for installing by hand.
+`hacs.json` at the root is the Marketplace's file: the name it lists and the oldest Home Assistant the integration works with, now `2026.12.0`. The integration is a custom repository (the README's button adds it); it isn't in the Marketplace's default list. `hacs.json` doesn't set `zip_release`: the Marketplace installs `custom_components/crafty_controller/` straight from the tagged source, and the release zip is for installing by hand.
 
 ### Only the latest Home Assistant
 

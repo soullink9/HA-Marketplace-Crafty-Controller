@@ -4,10 +4,34 @@ Nothing here talks to the network or to Home Assistant, so every function can be
 an odd value into a safe default (None, False, the server ID) instead of letting it reach an entity.
 """
 
-from typing import Any
+from typing import Any, TypedDict
 from urllib.parse import quote
 
-from .const import MAX_MODEL_LENGTH, MAX_NAME_LENGTH, SERVER_ID_PATTERN
+from .const import MAX_MODEL_LENGTH, MAX_NAME_LENGTH, MAX_VERSION_LENGTH, SERVER_ID_PATTERN
+
+# A decoded JSON object from Crafty, before any of its fields are checked.
+type JsonObject = dict[str, Any]
+
+
+class CraftyServer(TypedDict):
+    """One server's record as the entities read it, built by parse_server from what Crafty sends.
+
+    name    - display name from Crafty (the server ID if it has none), at most MAX_NAME_LENGTH characters
+    type    - Crafty's server type, e.g. "minecraft-java" (None if it sent none), shown as the device's model
+    version - the Minecraft version the server reports, e.g. "Paper 1.21.10" (None while it can't be pinged), shown
+              as the device's software version
+    port    - Minecraft port (None if Crafty did not report a valid one)
+    running - the server process is running (what the switch shows)
+    online  - the server answers Crafty's ping, i.e. players can join (what the Status sensor shows; stays False
+              while it is starting)
+    """
+
+    name: str
+    type: str | None
+    version: str | None
+    port: int | None
+    running: bool
+    online: bool
 
 
 def tidy_url(url: str) -> str:
@@ -58,20 +82,24 @@ def text(value: Any, limit: int) -> str | None:
     return value.strip()[:limit] or None
 
 
-def parse_server(server_id: str, server: dict, stats: dict) -> dict:
-    """Combine one entry of GET /servers with its GET /servers/{id}/stats reply.
+def version(value: Any) -> str | None:
+    """The Minecraft version a server reports, or None.
 
-    Every field is type-checked, so odd values become a safe default instead of reaching an entity. Returns the
-    small record the entities read:
-        name    - display name from Crafty (the server ID if it has none), at most MAX_NAME_LENGTH characters
-        type    - Crafty's server type, e.g. "minecraft-java" (None if it sent none), shown as the device's model
-        port    - Minecraft port (None if Crafty did not report a valid one)
-        running - the server process is running (what the switch shows)
-        online  - the server answers Crafty's ping, i.e. players can join
-                  (what the Status sensor shows; stays False while it is starting)
+    Crafty fills the ping fields with the string "False" while a server can't be pinged (stopped or starting), so
+    that counts as no version, like a missing or empty one.
+    """
+    reported = text(value, MAX_VERSION_LENGTH)
+    return None if reported in ("False", "None") else reported
+
+
+def parse_server(server_id: str, server: JsonObject, stats: JsonObject) -> CraftyServer:
+    """Combine one entry of GET /servers with its GET /servers/{id}/stats reply into a CraftyServer.
+
+    Every field is type-checked, so odd values become a safe default instead of reaching an entity.
     """
     # The API spec is inconsistent about whether stats fields sit at the top level or inside "data", so look in both.
-    nested = stats.get("data") if isinstance(stats.get("data"), dict) else {}
+    data = stats.get("data")
+    nested: JsonObject = data if isinstance(data, dict) else {}
 
     def field(key: str) -> Any:
         """A stats field from the top level, or from inside "data" when it isn't there."""
@@ -80,6 +108,7 @@ def parse_server(server_id: str, server: dict, stats: dict) -> dict:
     return {
         "name": text(server.get("server_name"), MAX_NAME_LENGTH) or server_id,
         "type": text(server.get("type"), MAX_MODEL_LENGTH),
+        "version": version(field("version")),
         "port": port(server.get("server_port")) or port(field("server_port")),
         "running": flag(field("running")),
         # Crafty reports the ping result as the string "True" or a real boolean; a missing value counts as offline.

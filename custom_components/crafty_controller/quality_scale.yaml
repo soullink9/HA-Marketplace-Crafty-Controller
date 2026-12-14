@@ -1,0 +1,132 @@
+# How Crafty Controller meets Home Assistant's integration quality scale, rule by rule, in the format Home Assistant
+# core uses (https://www.home-assistant.io/docs/quality_scale/). Every rule is listed, done or exempt; an exemption
+# says why. Checked against the rule list of December 2026. tests/test_quality_scale.py keeps this file complete, and
+# docs/Development.md explains what differs for an integration outside core.
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration registers no actions of its own; the switch uses the standard switch actions.
+  appropriate-polling:
+    status: done
+    comment: Crafty is polled every 30 seconds, one list request plus at most four stats requests at a time.
+  brands:
+    status: done
+    comment: >-
+      Ships its own brand/icon.png and icon@2x.png, the way custom integrations provide brand images since
+      Home Assistant 2026.3 (the brands repository no longer takes custom integrations).
+  common-modules: done
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: The integration has no dependencies ("requirements" is empty); it uses Home Assistant's own aiohttp.
+  docs-actions:
+    status: exempt
+    comment: The integration registers no actions of its own.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions of its own.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers of its own.
+  entity-event-setup:
+    status: exempt
+    comment: >-
+      Entities subscribe to nothing themselves; the coordinator's listeners are added and removed by
+      CoordinatorEntity.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry:
+    status: done
+    comment: >-
+      Crafty reports no ID of its own, so an entry is matched by its URL (_async_abort_entries_match, and the
+      same check in reconfigure).
+
+  # Silver
+  action-exceptions:
+    status: done
+    comment: Starting or stopping a server raises a translated HomeAssistantError when Crafty refuses or can't be reached.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: There is no options flow; everything is set in the set-up form (documented in docs/Settings.md).
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: >-
+      An unreachable Crafty raises UpdateFailedUnreachable, which the coordinator logs once at info level and
+      once more when Crafty is back.
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage:
+    status: done
+    comment: Every module is at 100% line coverage (December 2026).
+
+  # Gold
+  devices:
+    status: done
+    comment: >-
+      One device per Minecraft server, with maker, model (server type), software version (Minecraft version) and
+      a link to the server in Crafty. Crafty reports no serial number or hardware version.
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: >-
+      Crafty Controller doesn't announce itself on the network (no mDNS, SSDP or DHCP signature of its own), and
+      is ordinary software on a general-purpose machine, so there is nothing to discover.
+  discovery-update-info:
+    status: exempt
+    comment: There is no discovery (see discovery).
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done
+  entity-category:
+    status: exempt
+    comment: There are only two entities per server, the switch and the Status sensor, and both are primary.
+  entity-device-class:
+    status: done
+    comment: >-
+      The Status sensor is a connectivity binary sensor. The switch starts and stops a server process; it is
+      neither an outlet nor a power switch, so it keeps the generic switch class.
+  entity-disabled-by-default:
+    status: exempt
+    comment: Both entities of a server are its primary entities; none is noisy or rarely used.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: done
+    comment: >-
+      A Crafty that starts answering with a redirect raises a repair issue asking to reconfigure the address.
+      A rejected token goes through reauthentication instead.
+  stale-devices: done
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: >-
+      There is no dependency: the integration talks to Crafty's API itself, fully async, with Home Assistant's
+      shared aiohttp session.
+  inject-websession:
+    status: done
+    comment: Every request goes through Home Assistant's shared session (async_get_clientsession, with the SSL setting).
+  strict-typing:
+    status: done
+    comment: >-
+      Fully typed and checked by mypy with Home Assistant core's strict settings (pyproject.toml), in every CI
+      run (scripts/check.sh tests). There is no library that would need a py.typed file.

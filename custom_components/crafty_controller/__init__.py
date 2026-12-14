@@ -64,6 +64,8 @@ def sync_devices(hass: HomeAssistant, entry: CraftyConfigEntry) -> None:
       entities. If it comes back, it is added again like a new server.
     - A server renamed in Crafty gets the new device name. A name the user gave the device in Home Assistant is kept:
       Home Assistant stores that separately (name_by_user) and shows it instead.
+    - A server updated to another Minecraft version gets the new software version. While a server can't be pinged
+      (stopped or starting) Crafty reports no version, and the last one is kept.
     """
     coordinator = entry.runtime_data
     registry = dr.async_get(hass)
@@ -73,5 +75,9 @@ def sync_devices(hass: HomeAssistant, entry: CraftyConfigEntry) -> None:
             registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
             continue
         server = coordinator.data.get(server_id)
-        if server and device.name != server["name"]:
+        if server is None:
+            continue
+        if device.name != server["name"]:
             registry.async_update_device(device.id, name=server["name"])
+        if server["version"] is not None and device.sw_version != server["version"]:
+            registry.async_update_device(device.id, sw_version=server["version"])

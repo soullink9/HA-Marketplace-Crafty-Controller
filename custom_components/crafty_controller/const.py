@@ -27,6 +27,7 @@ MAX_RESPONSE_BYTES = 1024 * 1024  # one reply's body; a real one is a few kiloby
 MAX_SERVERS = 200  # servers taken from the list; any beyond this are left out (with a warning)
 MAX_NAME_LENGTH = 100  # a longer server name is cut to this length
 MAX_MODEL_LENGTH = 50  # a longer server type (shown as the device's model) is cut to this length
+MAX_VERSION_LENGTH = 50  # a longer Minecraft version (shown as the device's software version) is cut to this length
 
 # How many stats requests run at once during a poll, so many servers don't flood Crafty (or Home Assistant).
 MAX_PARALLEL_STATS = 4

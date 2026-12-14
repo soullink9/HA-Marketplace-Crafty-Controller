@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026.12.13
+
+Crafty Controller now meets every rule of Home Assistant's integration quality scale, up to Platinum.
+[`quality_scale.yaml`](custom_components/crafty_controller/quality_scale.yaml) says how it meets each one.
+
+- **Needs Home Assistant 2026.12 or newer** (it was 2026.11). The Marketplace keeps offering 2026.12.12 to
+  older installs; update Home Assistant first to get this release.
+- **Each server's device shows its Minecraft version** (such as `Paper 1.21.10`) as its software version, and
+  follows it when the server is updated. Crafty only knows it while a server is running, so the last known version
+  stays while a server is stopped.
+- **A Crafty that is switched off no longer fills the log with errors.** Home Assistant notes once, at info level,
+  that Crafty can't be reached, and once more when it's back. Problems you need to fix, such as a certificate Home
+  Assistant doesn't trust, are still logged as errors.
+- **A Crafty that starts redirecting raises a repair** under **Settings → System → Repairs**, telling you to
+  reconfigure the address, instead of only leaving its entities `unavailable`. It goes away by itself once Crafty
+  answers at the new address.
+- **The set-up and reconfigure forms say when Crafty redirects** ("Crafty answered with a redirect to another
+  address") instead of a general "Cannot reach Crafty".
+- The docs gain what Crafty Controller works with, its known limitations, and ideas for what to do with it.
+
+### Repository
+
+- `quality_scale.yaml` lists all 54 rules of the quality scale as done or exempt, with the reason for each
+  exemption, and `manifest.json` sets `"quality_scale": "platinum"`. `tests/test_quality_scale.py` keeps the file
+  complete and checks the claims hassfest would check for an integration in core.
+- The tests move from the retired `pytest-homeassistant-custom-component` to Home Assistant's own
+  `pytest-homeassistant` 2026.12.2, so they run on Home Assistant 2026.12.2 instead of 2026.10.4. The entity ID
+  rename test is no longer skipped.
+- The code is fully typed and `scripts/check.sh tests` now runs `mypy` 2.4.1 with Home Assistant core's strict
+  settings (in `pyproject.toml`). The server record is a `TypedDict` (`helpers.CraftyServer`).
+- New tests: the device's software version, logging an unreachable Crafty once, a certificate error logged as an
+  error, the redirect repair issue and form error, and a server list with no data. Every module is at 100% line
+  coverage.
+
 ## 2026.12.12
 
 Dependency update. Nothing changes in how Crafty Controller works.

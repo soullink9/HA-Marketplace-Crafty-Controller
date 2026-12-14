@@ -9,6 +9,7 @@ from custom_components.crafty_controller.helpers import (
     server_path,
     tidy_url,
     valid_server_id,
+    version,
 )
 
 from .conftest import fixture_json
@@ -61,11 +62,36 @@ def test_parse_recorded_reply() -> None:
     """A server list and stats recorded from a real Crafty give the record the entities read."""
     server = fixture_json("servers.json")["data"][0]
     record = parse_server(server["server_id"], server, fixture_json("stats.json"))
-    assert record == {"name": "Survival", "type": "minecraft-java", "port": 25565, "running": True, "online": True}
+    assert record == {
+        "name": "Survival",
+        "type": "minecraft-java",
+        "version": "Paper 1.21.10",
+        "port": 25565,
+        "running": True,
+        "online": True,
+    }
 
 
 def test_parse_odd_values() -> None:
     """Missing, odd and over-long values become safe defaults."""
     record = parse_server("s1", {"server_name": "  " + "N" * 300, "type": 5}, fixture_json("stats_odd_types.json"))
-    assert record == {"name": "N" * 100, "type": None, "port": None, "running": False, "online": False}
+    assert record == {"name": "N" * 100, "type": None, "version": None, "port": None, "running": False, "online": False}
     assert parse_server("s1", {"server_name": 12345}, {})["name"] == "s1"
+
+
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [
+        ("Paper 1.21.10", "Paper 1.21.10"),
+        (" 1.21 ", "1.21"),
+        ("False", None),
+        ("None", None),
+        ("", None),
+        (False, None),
+        (121, None),
+        ("V" * 80, "V" * 50),
+    ],
+)
+def test_version(reported, expected) -> None:
+    """A version Crafty reports is kept; its "False" placeholder, odd types and empty strings count as none."""
+    assert version(reported) == expected

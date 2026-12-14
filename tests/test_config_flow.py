@@ -8,7 +8,7 @@ from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.crafty_controller.const import DOMAIN, EXAMPLE_URL
 
@@ -63,7 +63,7 @@ async def test_https_assumed(hass: HomeAssistant, crafty: FakeCrafty) -> None:
         ({"list_reply": (500, b'{"status": "error"}', {})}, "cannot_connect"),
         ({"list_reply": (200, fixture_text("login_page.html").encode(), {})}, "cannot_connect"),
         ({"list_reply": (200, b"[]", {})}, "cannot_connect"),
-        ({"list_reply": (302, b"", {"Location": "https://elsewhere.test/"})}, "cannot_connect"),
+        ({"list_reply": (302, b"", {"Location": "https://elsewhere.test/"})}, "redirect"),
         ({"list_reply": (200, b'{"status": "ok", "x": "' + b"x" * (1024 * 1024) + b'"}', {})}, "cannot_connect"),
         ({"list_error": ClientConnectionError("refused")}, "cannot_connect"),
         ({"list_error": TimeoutError()}, "cannot_connect"),

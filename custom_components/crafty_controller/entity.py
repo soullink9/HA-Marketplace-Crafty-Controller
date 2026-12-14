@@ -1,6 +1,7 @@
 """Base entity shared by the switch and the status sensor, plus a set-up helper."""
 
 from collections.abc import Callable
+from typing import override
 from urllib.parse import quote
 
 from homeassistant.core import callback
@@ -10,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER, SERVER_PAGE
 from .coordinator import CraftyConfigEntry, CraftyCoordinator
+from .helpers import CraftyServer
 
 
 class CraftyEntity(CoordinatorEntity[CraftyCoordinator]):
@@ -34,10 +36,12 @@ class CraftyEntity(CoordinatorEntity[CraftyCoordinator]):
             name=server["name"],
             manufacturer=MANUFACTURER,
             model=server["type"],
+            sw_version=server["version"],
             configuration_url=coordinator.url + SERVER_PAGE.format(server_id=quote(server_id, safe="")),
         )
 
     @callback
+    @override
     def async_entity_id_changed(self, old_entity_id: str) -> None:
         """Keep the entity in place when its entity ID is renamed, instead of removing and re-adding it.
 
@@ -46,19 +50,22 @@ class CraftyEntity(CoordinatorEntity[CraftyCoordinator]):
         super().async_entity_id_changed(old_entity_id)
 
     @property
-    def server(self) -> dict:
-        """This server's latest record, or {} if Crafty no longer reports it."""
-        return (self.coordinator.data or {}).get(self.server_id, {})
+    def server(self) -> CraftyServer | None:
+        """This server's latest record, or None if Crafty no longer reports it."""
+        return self.coordinator.data.get(self.server_id)
 
     @property
+    @override
     def available(self) -> bool:
         """Unavailable if the last poll failed, or this server dropped out of the data (its stats request failed)."""
-        return super().available and self.server_id in (self.coordinator.data or {})
+        return super().available and self.server_id in self.coordinator.data
 
     @property
-    def extra_state_attributes(self) -> dict:
+    @override
+    def extra_state_attributes(self) -> dict[str, int | None]:
         """The server's port, shown as an attribute on every entity of the server."""
-        return {"port": self.server.get("port")}
+        server = self.server
+        return {"port": server["port"] if server else None}
 
 
 def async_add_servers(
