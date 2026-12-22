@@ -16,4 +16,4 @@ The tests use `pytest` with Home Assistant's own `pytest-homeassistant`, so a re
 | `test_quality_scale.py` | `quality_scale.yaml` names every rule of the quality scale once, each `done` or `exempt` with a reason, and agrees with `manifest.json` |
 | `test_release.py` | The release scripts (versions, notes, the zip, publishing to a fake Gitea, planning GitHub's releases), every workflow's telemetry and shell settings, and that the minimum Home Assistant version and docs links agree everywhere |
 
-`requirements_test.txt` pins `pytest-homeassistant` to the Home Assistant release the integration targets (2026.12.2), and `mypy` for the type check that `scripts/check.sh tests` runs after the tests.
+`requirements_test.txt` pins `pytest-homeassistant` (with its `bluetooth` extra, which pins the Bluetooth packages its plugin needs) to the Home Assistant release the integration targets (2026.12.3), and `mypy` for the type check that `scripts/check.sh tests` runs after the tests.

@@ -16,7 +16,7 @@ mypy
 python3 scripts/build_package.py
 ```
 
-With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest` and `.venv/bin/mypy`, and `uvx ruff@0.17.7 check` for ruff.
+With [uv](https://docs.astral.sh/uv/) instead: `uv venv -p 3.14 .venv`, `uv pip install --python .venv -r requirements_test.txt`, then `.venv/bin/pytest` and `.venv/bin/mypy`, and `uvx ruff@0.17.8 check` for ruff.
 
 `scripts/check.sh` runs the same steps (installing first) and is what every workflow runs: Gitea's runner on every push, and GitHub's CI, which also runs Home Assistant's `hassfest` and the Marketplace's own checks. Those two come from GitHub and only run there.
 
@@ -59,7 +59,7 @@ Set the integration up the way Home Assistant does (`MockConfigEntry(...).add_to
 
 ### The Marketplace
 
-`hacs.json` at the root is the Marketplace's file: the name it lists and the oldest Home Assistant the integration works with, now `2026.12.0`. The integration is a custom repository (the README's button adds it); it isn't in the Marketplace's default list. `hacs.json` doesn't set `zip_release`: the Marketplace installs `custom_components/crafty_controller/` straight from the tagged source, and the release zip is for installing by hand.
+`hacs.json` at the root is the Marketplace's file: the name it lists and the oldest Home Assistant the integration works with, now `2026.12.3`. The integration is a custom repository (the README's button adds it); it isn't in the Marketplace's default list. `hacs.json` doesn't set `zip_release`: the Marketplace installs `custom_components/crafty_controller/` straight from the tagged source, and the release zip is for installing by hand.
 
 ### Only the latest Home Assistant
 

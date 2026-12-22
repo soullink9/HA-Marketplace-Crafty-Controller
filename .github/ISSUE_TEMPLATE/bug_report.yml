@@ -7,7 +7,7 @@ body:
     attributes:
       label: Versions
       description: Home Assistant (Settings → About) and this integration ("version" in custom_components/crafty_controller/manifest.json).
-      placeholder: Home Assistant 2026.12.2, Crafty Controller 4.x, integration 2026.12.14
+      placeholder: Home Assistant 2026.12.3, Crafty Controller 4.x, integration 2026.12.22
     validations:
       required: true
   - type: textarea

@@ -1,6 +1,6 @@
 # Installation
 
-**Needs:** Home Assistant 2026.12 or newer, and a Crafty Controller 4 (API v2) that Home Assistant can reach over your network. Nothing else: the integration has no Python packages of its own and contacts no other host.
+**Needs:** Home Assistant 2026.12.3 or newer, and a Crafty Controller 4 (API v2) that Home Assistant can reach over your network. Nothing else: the integration has no Python packages of its own and contacts no other host.
 
 Only the latest Home Assistant release is supported. The Marketplace doesn't offer a version of this integration to a Home Assistant that is too old for it; that installation keeps the last version that works for it.
 

@@ -420,8 +420,8 @@ def test_actions_pinned_by_commit() -> None:
 def test_minimum_home_assistant_agrees() -> None:
     """hacs.json, the README and Installation "Needs" lines and CONTRIBUTING.md name the same minimum Home Assistant."""
     minimum = json.loads((ROOT / "hacs.json").read_text())["homeassistant"]
-    assert re.fullmatch(r"\d{4}\.\d{1,2}\.0", minimum)
-    shown = minimum.removesuffix(".0")
+    assert re.fullmatch(r"\d{4}\.\d{1,2}\.\d+", minimum)
+    shown = minimum.removesuffix(".0")  # 2026.12.0 is written 2026.12; a later patch release is written in full
     for page in ("README.md", "docs/Installation.md"):
         assert f"**Needs:** Home Assistant {shown} or newer" in (ROOT / page).read_text(), page
     contributing = (ROOT / "CONTRIBUTING.md").read_text()

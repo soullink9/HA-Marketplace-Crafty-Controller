@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026.12.22
+
+Dependency update. Nothing changes in how Crafty Controller works.
+
+- **Needs Home Assistant 2026.12.3 or newer** (it was 2026.12.0). Versions before 2026.12.2 have
+  [critical security flaws](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/)
+  in `orjson`, a library Home Assistant uses, so update Home Assistant even if you don't need this release. The
+  Marketplace keeps offering 2026.12.13 to older installs.
+
+### Repository
+
+- The tests run again on a fresh install. `habluetooth` 10.0.0 (2026-12-20) removed a function that
+  `pytest-homeassistant` patches, and nothing pinned it, so every test failed. `requirements_test.txt` now installs
+  `pytest-homeassistant` with its `bluetooth` extra, which pins `habluetooth` to the version it works with.
+- `pytest-homeassistant` 2026.12.2 → 2026.12.3 (the tests run on Home Assistant 2026.12.3), `mypy` 2.4.1 → 2.5.0 and
+  `ruff` 0.17.7 → 0.17.8.
+- The test that the minimum Home Assistant version agrees everywhere now also accepts a patch release (2026.12.3).
+- The Gitea jobs' `python:3.14-trixie` image moves to the 2026-12-19 build (still Python 3.14.11).
+- `actions/checkout` 7.0.1, `actions/setup-python` 7.1.0, the hassfest action, the HACS action and mypy's own
+  dependencies were already the latest and are unchanged.
+
 ## 2026.12.13
 
 Crafty Controller now meets every rule of Home Assistant's integration quality scale, up to Platinum.

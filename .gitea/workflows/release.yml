@@ -51,7 +51,7 @@ jobs:
     container:
       # Home Assistant 2026.12 runs on Python 3.14. Pinned by digest, so a changed image can't slip into a run. To
       # update: take the digest of python:3.14-trixie from Docker Hub's registry API, and replace it everywhere.
-      image: python:3.14-trixie@sha256:66092eb6ee511638a8923191cfb9e508740ab7c40c2b38e34e00d3b890ff2947
+      image: python:3.14-trixie@sha256:1a2244eb9c1f40330594e20bc12c862ec8c3aba4ad6f8d027305f24e5330f561
     steps:
       - name: Get the code
         env:

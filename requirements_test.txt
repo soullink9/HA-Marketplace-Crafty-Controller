@@ -2,14 +2,17 @@
 # ...). Home Assistant's own pytest-homeassistant pins all of those itself, so nothing else goes here except what the
 # checks run directly.
 #
-# pytest-homeassistant is released with Home Assistant (same version number): 2026.12.2 brings in Home Assistant
-# 2026.12.2. Bump it together with the minimum Home Assistant version. It replaces pytest-homeassistant-custom-component,
+# pytest-homeassistant is released with Home Assistant (same version number): 2026.12.3 brings in Home Assistant
+# 2026.12.3. Bump it together with the minimum Home Assistant version. It replaces pytest-homeassistant-custom-component,
 # which was retired in November 2026.
-pytest-homeassistant==2026.12.2
+#
+# Its [bluetooth] extra pins habluetooth and the packages around it. Without it, pip takes the newest habluetooth, and
+# from 10.0.0 that one no longer has a function the pytest plugin patches, which fails every test.
+pytest-homeassistant[bluetooth]==2026.12.3
 
 # The type check (scripts/check.sh tests runs it after pytest): mypy with the strict settings in pyproject.toml, the
 # Platinum quality scale rule strict-typing. Its own dependencies are pinned too, so every run checks the same way.
-mypy==2.4.1
+mypy==2.5.0
 ast-serialize==0.13.1
 librt==0.17.0
 mypy-extensions==1.2.0
